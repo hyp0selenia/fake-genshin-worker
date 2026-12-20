@@ -49,9 +49,7 @@ export default class DirectionalLightComponent extends kokomi.Component {
   }
   update(): void {
     // 太阳光要跟随相机的视角
-    this.dirLight.position.copy(
-      this.base.camera.position.clone().add(this.originPos)
-    );
+    this.dirLight.position.copy(this.base.camera.position).add(this.originPos);
     this.dirLight.target.position.copy(this.base.camera.position);
   }
   createDebug() {

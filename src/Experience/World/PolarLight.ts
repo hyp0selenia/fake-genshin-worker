@@ -1,6 +1,6 @@
 import * as kokomi from "kokomi.js";
 import * as THREE from "three";
-import * as STDLIB from "three-stdlib";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type Experience from "../Experience";
 
@@ -13,6 +13,7 @@ import config from "../config";
 export default class PolarLight extends kokomi.Component {
   declare base: Experience;
   meshInfos: MeshInfo[];
+  private matrix = new THREE.Matrix4();
   uj: kokomi.UniformInjector;
   material: THREE.ShaderMaterial;
   instancedMesh: THREE.InstancedMesh;
@@ -39,7 +40,7 @@ export default class PolarLight extends kokomi.Component {
     });
     this.meshInfos = meshInfos;
 
-    const model = this.base.am.items["SM_Light"] as STDLIB.GLTF;
+    const model = this.base.am.items["SM_Light"] as GLTF;
     const mesh = model.scene.children[0] as THREE.Mesh;
 
     const geometry = mesh.geometry;
@@ -69,6 +70,7 @@ export default class PolarLight extends kokomi.Component {
       material,
       meshInfos.length
     );
+    instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.instancedMesh = instancedMesh;
     this.instancedMesh.frustumCulled = false;
   }
@@ -84,9 +86,8 @@ export default class PolarLight extends kokomi.Component {
   // 将所有物体属性同步到网格上
   updateInstance() {
     this.meshInfos.forEach((item, i) => {
-      const mat = new THREE.Matrix4();
-      mat.compose(item.position, item.rotation, item.scale);
-      this.instancedMesh.setMatrixAt(i, mat);
+      this.matrix.compose(item.position, item.rotation, item.scale);
+      this.instancedMesh.setMatrixAt(i, this.matrix);
     });
     this.instancedMesh.instanceMatrix.needsUpdate = true;
   }

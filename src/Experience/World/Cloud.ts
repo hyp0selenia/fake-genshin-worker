@@ -13,6 +13,7 @@ export default class Cloud extends kokomi.Component {
   declare base: Experience;
   params;
   meshInfos: MeshInfo[];
+  private matrix = new THREE.Matrix4();
   uj: kokomi.UniformInjector;
   material: THREE.ShaderMaterial;
   instancedMesh: THREE.InstancedMesh;
@@ -72,6 +73,7 @@ export default class Cloud extends kokomi.Component {
       material,
       meshInfos.length
     );
+    instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.instancedMesh = instancedMesh;
     this.instancedMesh.frustumCulled = false;
 
@@ -89,9 +91,8 @@ export default class Cloud extends kokomi.Component {
   // 将所有物体属性同步到网格上
   updateInstance() {
     this.meshInfos.forEach((item, i) => {
-      const mat = new THREE.Matrix4();
-      mat.compose(item.position, item.rotation, item.scale);
-      this.instancedMesh.setMatrixAt(i, mat);
+      this.matrix.compose(item.position, item.rotation, item.scale);
+      this.instancedMesh.setMatrixAt(i, this.matrix);
     });
     this.instancedMesh.instanceMatrix.needsUpdate = true;
   }

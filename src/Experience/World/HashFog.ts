@@ -42,8 +42,6 @@ export default class HashFog extends kokomi.Component {
     this.uj.injectShadertoyUniforms(this.material.uniforms);
 
     // 使物体紧跟相机
-    this.mesh.position.copy(
-      new THREE.Vector3(0, 0, this.base.camera.position.z - 400)
-    );
+    this.mesh.position.z = this.base.camera.position.z - 400;
   }
 }

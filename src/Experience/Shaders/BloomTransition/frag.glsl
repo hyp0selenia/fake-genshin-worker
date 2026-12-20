@@ -1,4 +1,5 @@
-#include "/node_modules/lygia/color/space.glsl"
+#include "/node_modules/lygia/color/space/rgb2hsv.glsl"
+#include "/node_modules/lygia/color/space/hsv2rgb.glsl"
 #include "/node_modules/lygia/math/saturate.glsl"
 #include "../Common/aces.glsl"
 

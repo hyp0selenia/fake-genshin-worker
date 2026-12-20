@@ -26,9 +26,7 @@ export default class ForwardCamera extends kokomi.Component {
   update(): void {
     if (this.params.isRunning) {
       const delta = this.base.clock.deltaTime;
-      this.center.add(
-        new THREE.Vector3(0, 0, -this.params.speed).multiplyScalar(delta)
-      );
+      this.center.z -= this.params.speed * delta;
       this.base.camera.position.copy(this.center);
     }
   }

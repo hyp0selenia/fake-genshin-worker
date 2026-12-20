@@ -1,6 +1,6 @@
 import * as kokomi from "kokomi.js";
 import * as THREE from "three";
-import * as STDLIB from "three-stdlib";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import gsap from "gsap";
 
 import type Experience from "../Experience";
@@ -10,7 +10,7 @@ import { getToonMaterialDoor, getToonMaterialRoad } from "../utils";
 export default class Road extends kokomi.Component {
   declare base: Experience;
   offset: THREE.Vector3;
-  model: STDLIB.GLTF;
+  model: GLTF;
   zLength: number;
   roadCount: number;
   originPosList: THREE.Vector3[];
@@ -20,7 +20,7 @@ export default class Road extends kokomi.Component {
   constructor(base: Experience) {
     super(base);
 
-    const model = this.base.am.items["SM_Road"] as STDLIB.GLTF;
+    const model = this.base.am.items["SM_Road"] as GLTF;
     this.model = model;
 
     // @ts-ignore
@@ -105,7 +105,7 @@ export default class Road extends kokomi.Component {
   }
   // 创建门
   async createDoor(z: number) {
-    const model = this.base.am.items["DOOR"] as STDLIB.GLTF;
+    const model = this.base.am.items["DOOR"] as GLTF;
 
     // @ts-ignore
     model.scene.traverse((obj: THREE.Mesh) => {
@@ -159,7 +159,7 @@ export default class Road extends kokomi.Component {
   }
   // 创建白色平面（就是门缝里的白光）
   createWhitePlane() {
-    const model = this.base.am.items["WHITE_PLANE"] as STDLIB.GLTF;
+    const model = this.base.am.items["WHITE_PLANE"] as GLTF;
     model.scene.scale.setScalar(0.1);
     model.scene.position.copy(this.offset);
     // @ts-ignore

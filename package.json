@@ -17,7 +17,6 @@
     "wrangler": "^4.158.0"
   },
   "dependencies": {
-    "@alphardex/aqua.css": "^1.7.0",
     "howler": "^2.2.4",
     "kokomi.js": "^1.9.87",
     "kyouka": "^1.3.6",

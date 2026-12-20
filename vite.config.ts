@@ -7,4 +7,14 @@ export default defineConfig({
     open: true,
   },
   plugins: [glsl()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ["three"],
+          postprocessing: ["postprocessing"],
+        },
+      },
+    },
+  },
 });

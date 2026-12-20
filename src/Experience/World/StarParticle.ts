@@ -62,12 +62,7 @@ export default class StarParticle extends kokomi.Component {
     this.uj.injectShadertoyUniforms(this.material.uniforms);
 
     // 使物体紧跟相机
-    this.points.position.copy(
-      new THREE.Vector3(
-        this.base.camera.position.x,
-        this.base.camera.position.y,
-        this.base.camera.position.z - 200
-      )
-    );
+    const { x, y, z } = this.base.camera.position;
+    this.points.position.set(x, y, z - 200);
   }
 }

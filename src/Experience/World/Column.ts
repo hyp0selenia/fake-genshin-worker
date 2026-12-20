@@ -1,6 +1,6 @@
 import * as kokomi from "kokomi.js";
 import * as THREE from "three";
-import * as STDLIB from "three-stdlib";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import ky from "kyouka";
 
 import type Experience from "../Experience";
@@ -13,7 +13,7 @@ export default class Column extends kokomi.Component {
   declare base: Experience;
   meshInfos: MeshInfo[];
   instanceInfos: InstanceInfo[];
-  uj: kokomi.UniformInjector;
+  private matrix = new THREE.Matrix4();
   constructor(base: Experience) {
     super(base);
 
@@ -38,22 +38,19 @@ export default class Column extends kokomi.Component {
     });
     this.meshInfos = meshInfos;
 
-    // 柱子有多个种类，需要将其分组
+    // 按模型和 Z 轴区间分组，让视锥检测可以跳过不可见的柱子。
     const meshGroup = ky.groupBy(
       meshInfos,
-      (item: MeshInfo) => item.object
+      (item: MeshInfo) => `${item.object}:${Math.floor(item.position.z / 3000)}`
     ) as Record<string, MeshInfo[]>;
-    this.instanceInfos = Object.entries(meshGroup).map(([k, v]) => ({
-      object: k,
+    this.instanceInfos = Object.values(meshGroup).map((v) => ({
+      object: v[0].object,
       instanceList: v,
       meshList: [],
     }));
 
-    const uj = new kokomi.UniformInjector(this.base);
-    this.uj = uj;
-
     this.instanceInfos.forEach((item) => {
-      const model = this.base.am.items[item.object] as STDLIB.GLTF;
+      const model = this.base.am.items[item.object] as GLTF;
       // @ts-ignore
       model.scene.traverse((obj: THREE.Mesh) => {
         if (obj.isMesh) {
@@ -65,7 +62,7 @@ export default class Column extends kokomi.Component {
             item.instanceList.length
           );
           im.castShadow = true;
-          im.frustumCulled = false;
+          im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           item.meshList.push(im);
         }
       });
@@ -73,38 +70,36 @@ export default class Column extends kokomi.Component {
   }
   addExisting(): void {
     this.instanceInfos.forEach((item) => {
-      item.meshList.forEach((e) => {
-        this.container.add(e);
+      item.meshList.forEach((mesh) => {
+        item.instanceList.forEach((instance, index) => {
+          this.matrix.compose(instance.position, instance.rotation, instance.scale);
+          mesh.setMatrixAt(index, this.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.computeBoundingSphere();
+        this.container.add(mesh);
       });
     });
   }
   update(): void {
-    this.keepInfinite();
-    this.updateInstance();
-  }
-  // 将所有物体属性同步到网格上
-  updateInstance() {
-    this.instanceInfos.forEach((item) => {
-      item.meshList.forEach((mesh) => {
-        item.instanceList.forEach((e, i) => {
-          const mat = new THREE.Matrix4();
-          mat.compose(e.position, e.rotation, e.scale);
-          mesh.setMatrixAt(i, mat);
-        });
-        mesh.instanceMatrix.needsUpdate = true;
+    const recycleZ = this.base.camera.position.z + 2000;
+    for (const group of this.instanceInfos) {
+      let changed = false;
+      group.instanceList.forEach((instance, index) => {
+        if (instance.position.z > recycleZ) {
+          instance.position.z -= config.totalZ * 0.1;
+          this.matrix.compose(instance.position, instance.rotation, instance.scale);
+          for (const mesh of group.meshList) mesh.setMatrixAt(index, this.matrix);
+          changed = true;
+        }
       });
-    });
-  }
-  // 无限延伸，本质上是一种移动物体位置的障眼法
-  keepInfinite() {
-    this.instanceInfos.forEach((item) => {
-      item.meshList.forEach(() => {
-        item.instanceList.forEach((e) => {
-          if (e.position.z > this.base.camera.position.z + 2000) {
-            e.position.z -= config.totalZ * 0.1;
-          }
-        });
-      });
-    });
+      if (changed) {
+        for (const mesh of group.meshList) {
+          mesh.instanceMatrix.needsUpdate = true;
+          // Recycled instances have moved, so their group bounds must be refreshed.
+          mesh.computeBoundingSphere();
+        }
+      }
+    }
   }
 }

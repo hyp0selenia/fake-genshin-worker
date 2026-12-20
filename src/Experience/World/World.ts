@@ -2,7 +2,6 @@ import * as kokomi from "kokomi.js";
 import * as THREE from "three";
 import { Howl } from "howler";
 import gsap from "gsap";
-import { CSSRulePlugin } from "gsap/all";
 
 import type Experience from "../Experience";
 
@@ -34,19 +33,17 @@ export default class World extends kokomi.Component {
   ro!: Road | null;
   fc!: ForwardCamera | null;
   bgm!: Howl;
+  ready: Promise<void>;
+  private clickSound!: Howl;
+  private doorComeoutSound!: Howl;
+  private enterSound!: Howl;
+  private progressbar = document.querySelector<HTMLProgressElement>(".loader-progress")!;
   constructor(base: Experience) {
     super(base);
 
     this.testObject = null;
 
-    this.base.am.on("ready", async () => {
-      // const skybox = this.base.am.items["skybox"];
-      // skybox.mapping = THREE.EquirectangularReflectionMapping;
-      // // this.base.scene.background = skybox;
-
-      // this.testObject = new TestObject(this.base);
-      // this.testObject.addExisting();
-
+    this.ready = this.base.am.ready.then(async () => {
       this.base.scene.fog = new THREE.Fog(0x389af2, 5000, 10000);
 
       this.gb = new GradientBackground(this.base);
@@ -72,35 +69,29 @@ export default class World extends kokomi.Component {
       this.fc = new ForwardCamera(this.base);
       this.fc.addExisting();
 
-      await kokomi.sleep(1000);
+      // Let the scene render once behind the loader before exposing it.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
       document.querySelector(".loader-screen")?.classList.add("hollow");
 
-      const bgm = new Howl({
-        src: "Genshin/BGM.mp3",
-        loop: true,
-      });
-      this.bgm = bgm;
-      bgm.play();
-
-      await kokomi.sleep(1000);
+      this.bgm = new Howl({ src: "Genshin/BGM.mp3", loop: true });
+      this.clickSound = new Howl({ src: "Genshin/Genshin Impact [Duang].mp3" });
+      this.doorComeoutSound = new Howl({ src: "Genshin/Genshin Impact [DoorComeout].mp3" });
+      this.enterSound = new Howl({ src: "Genshin/Genshin Impact [DoorThrough].mp3" });
+      this.bgm.play();
 
       document.querySelector(".menu")?.classList.remove("hidden");
 
       document.querySelector(".btn-click-me")?.addEventListener("click", () => {
-        const clickSound = new Howl({
-          src: "Genshin/Genshin Impact [Duang].mp3",
-        });
-        clickSound.play();
+        this.clickSound.play();
         this.createDoor();
-      });
+      }, { once: true });
     });
   }
   update(): void {
-    const progressbar = document.querySelector(
-      ".loader-progress"
-    )! as HTMLProgressElement;
-    progressbar.value = this.base.am.loadProgress * 100;
+    if (this.progressbar.value === 100) return;
+    const progress = this.base.am.loadProgress * 100;
+    if (this.progressbar.value !== progress) this.progressbar.value = progress;
   }
   // 创建门
   createDoor() {
@@ -111,21 +102,15 @@ export default class World extends kokomi.Component {
       this.fc?.stop();
     });
     this.ro?.on("door-comeout", () => {
-      const doorComeoutSound = new Howl({
-        src: "Genshin/Genshin Impact [DoorComeout].mp3",
-      });
-      doorComeoutSound.play();
+      this.doorComeoutSound.play();
     });
     this.ro?.on("door-created", () => {
       const enterEl = document.querySelector(".enter");
       enterEl?.classList.remove("hidden");
       enterEl?.addEventListener("click", () => {
-        const enterSound = new Howl({
-          src: "Genshin/Genshin Impact [DoorThrough].mp3",
-        });
-        enterSound.play();
+        this.enterSound.play();
         this.enter();
-      });
+      }, { once: true });
       this.emit("blur-behind");
     });
   }
@@ -149,16 +134,11 @@ export default class World extends kokomi.Component {
 
     // 卡半岩，诶嘿
     document.querySelector(".loading-element")?.classList.remove("hollow");
-    // gsap.to(".loading-element .loading-element-wrapper", {
-    //   "--loading-element-progress": "94.4%",
-    //   duration: 5,
-    // });
-    gsap.registerPlugin(CSSRulePlugin);
-    const rule = CSSRulePlugin.getRule(
-      ".loading-element .loading-element-wrapper:before"
-    );
-    gsap.to(rule, {
-      width: "94.4%",
+    // The opaque loading overlay now covers the 3D world.
+    this.base.renderer.setAnimationLoop(null);
+    this.bgm.stop();
+    gsap.to(".loading-element .loading-element-wrapper", {
+      "--loading-element-progress": "94.4%",
       duration: 5,
     });
 

@@ -1,11 +1,10 @@
-import type * as kokomi from "kokomi.js";
+export interface ResourceItem {
+  name: string;
+  type: "gltfModel" | "texture";
+  path: string;
+}
 
-export const resources: kokomi.ResourceItem[] = [
-  {
-    name: "skybox",
-    type: "texture",
-    path: "textures/skybox.png",
-  },
+export const resources: ResourceItem[] = [
   {
     name: "DOOR",
     type: "gltfModel",
@@ -95,25 +94,5 @@ export const resources: kokomi.ResourceItem[] = [
     name: "Tex_0062",
     type: "texture",
     path: "Genshin/Login/Textures/Tex_0062.png",
-  },
-  {
-    name: "BGM",
-    type: "audio",
-    path: "Genshin/BGM.mp3",
-  },
-  {
-    name: "Genshin Impact [Duang]",
-    type: "audio",
-    path: "Genshin/Genshin Impact [Duang].mp3",
-  },
-  {
-    name: "Genshin Impact [DoorComeout]",
-    type: "audio",
-    path: "Genshin/Genshin Impact [DoorComeout].mp3",
-  },
-  {
-    name: "Genshin Impact [DoorThrough]",
-    type: "audio",
-    path: "Genshin/Genshin Impact [DoorThrough].mp3",
   },
 ];

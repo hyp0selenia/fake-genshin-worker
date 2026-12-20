@@ -7,6 +7,14 @@ import type Experience from "./Experience";
 
 import BloomTranstionEffect from "./Effects/BloomTranstionEffect";
 
+class ActiveDepthOfFieldEffect extends POSTPROCESSING.DepthOfFieldEffect {
+  update(renderer: THREE.WebGLRenderer, inputBuffer: THREE.WebGLRenderTarget, deltaTime?: number) {
+    // An inactive depth-of-field effect needs no intermediate blur passes.
+    this.blendMode.opacity.value = this.bokehScale > 0 ? 1 : 0;
+    if (this.bokehScale > 0) super.update(renderer, inputBuffer, deltaTime);
+  }
+}
+
 export default class Postprocessing extends kokomi.Component {
   declare base: Experience;
   params;
@@ -25,7 +33,7 @@ export default class Postprocessing extends kokomi.Component {
 
     const composer = new POSTPROCESSING.EffectComposer(this.base.renderer, {
       frameBufferType: THREE.HalfFloatType,
-      multisampling: 8,
+      multisampling: this.base.renderer.getPixelRatio() > 1 ? 2 : 4,
     });
     // @ts-ignore
     this.base.composer = composer;
@@ -53,10 +61,11 @@ export default class Postprocessing extends kokomi.Component {
       intensity: 0.6,
     });
 
-    const dof = new POSTPROCESSING.DepthOfFieldEffect(this.base.camera, {
+    const dof = new ActiveDepthOfFieldEffect(this.base.camera, {
       bokehScale: this.params.dofBokehScale,
       focusDistance: this.params.dofFocusDistance,
       focalLength: this.params.dofFocalLength,
+      resolutionScale: 0.5,
     });
     this.dof = dof;
 

@@ -1,6 +1,6 @@
 import * as kokomi from "kokomi.js";
 import * as THREE from "three";
-import * as STDLIB from "three-stdlib";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type Experience from "../Experience";
 
@@ -10,7 +10,7 @@ import bigCloudBgFragmentShader from "../Shaders/BigCloud/frag-bg.glsl";
 
 export default class BigCloud extends kokomi.Component {
   declare base: Experience;
-  model: STDLIB.GLTF;
+  model: GLTF;
   constructor(base: Experience) {
     super(base);
 
@@ -38,7 +38,7 @@ export default class BigCloud extends kokomi.Component {
       },
     });
 
-    const model = this.base.am.items["SM_BigCloud"] as STDLIB.GLTF;
+    const model = this.base.am.items["SM_BigCloud"] as GLTF;
     this.model = model;
 
     // @ts-ignore
