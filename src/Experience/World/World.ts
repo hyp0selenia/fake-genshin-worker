@@ -144,7 +144,12 @@ export default class World extends kokomi.Component {
 
     await kokomi.sleep(10000);
 
-    alert("哎嘿，卡半岩了:（");
+    const toast = document.querySelector<HTMLElement>(".loading-toast")!;
+    toast.textContent = "欸嘿，卡半岩了";
+    await gsap.timeline()
+      .fromTo(toast, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.2 })
+      .to(toast, { opacity: 0, y: 8, duration: 0.2 }, "+=2");
+
     window.location.href = "https://ys.mihoyo.com/cloud";
   }
 }
